@@ -3,55 +3,221 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Facial Emotion Agent</title>
-    <!-- 
-      Load Tailwind CSS for easy styling.
-      This is a single-file solution, so we use the CDN.
-    -->
+    <title>Live Emotion Detection</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        /* Custom font */
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-    </style>
 </head>
-<body class="bg-gray-900 text-gray-100 flex items-center justify-center min-h-screen">
 
-    <div class="container mx-auto p-4 max-w-4xl text-center">
-        <!-- Header -->
-        <h1 class="text-4xl font-bold mb-2">
-            Facial Emotion Detector
+<body class="bg-slate-950 text-white min-h-screen p-6">
+
+    <main class="max-w-4xl mx-auto">
+
+        <h1 class="text-3xl font-bold mb-2">
+            AI Facial Emotion Detection
         </h1>
-        <p class="text-lg text-green-400 mb-6">
-            Live Analysis Stream
+
+        <p class="text-slate-400 mb-8">
+            Live webcam emotion analysis
         </p>
 
-        <!-- 
-          Video Stream Display
-          The 'src' attribute points to our Flask '/video_feed' route.
-          The browser will automatically display the stream of JPEGs
-          from the server as a video.
-        -->
-        <div class="bg-gray-800 rounded-xl shadow-2xl overflow-hidden border-4 border-gray-700">
-            <img 
-                id="video-feed" 
-                src="{{ url_for('video_feed') }}" 
-                alt="Loading video stream..."
-                class="w-full h-auto"
-            />
+        <div class="flex gap-3 border-b border-slate-700 mb-6">
+
+            <button
+                id="imageTab"
+                class="px-5 py-3 border-b-2 border-blue-500 text-blue-400 font-medium"
+            >
+                Image Analysis
+            </button>
+
+            <button
+                id="liveTab"
+                class="px-5 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-medium"
+            >
+                Live Detection
+            </button>
+
         </div>
 
-        <!-- Status Footer -->
-        <div class="mt-6 text-gray-500">
-            <p>Status: <span class="text-green-500 font-medium">Streaming</span></p>
-            <p class="text-sm mt-2">
-                The AI is analyzing the video feed in real-time.
-                Your Python script is acting as a web server.
-            </p>
+        <div id="imageSection">
+            <div class="bg-slate-900 rounded-xl p-5 mb-6">
+
+                <h2 class="text-xl font-semibold mb-4">
+                    Image Analysis
+                </h2>
+
+                <input
+                    type="file"
+                    id="imageInput"
+                    accept="image/png, image/jpeg, image/webp"
+                    class="block w-full text-sm text-slate-300 mb-4"
+                >
+
+                <div class="mb-4 text-center">
+                </div>
+
+                <div
+                    id="imagePreviewContainer"
+                    class="hidden relative inline-block max-w-full"
+                >
+                    <img
+                        id="imagePreview"
+                        class="max-h-80 max-w-full rounded-lg block"
+                        alt="Selected image preview"
+                    >
+
+                    <canvas
+                        id="imageOverlay"
+                        class="absolute inset-0 w-full h-full pointer-events-none"
+                    ></canvas>
+                </div>
+
+            </div>
+
+            <button
+                id="analyzeImageBtn"
+                disabled
+                class="bg-blue-600 hover:bg-blue-700 disabled:opacity-40 px-5 py-2 rounded-lg"
+            >
+                Analyze Image
+            </button>
+
+            <p id="imageStatus" class="text-slate-400 mt-4"></p>
+
+            <div id="imageResults" class="mt-5"></div>
+
         </div>
-    </div>
+
+        <div id="liveSection" class="hidden">
+
+            <div class="bg-slate-900 rounded-xl p-5">
+
+                <div class="aspect-video bg-black rounded-lg overflow-hidden mb-5 relative">
+
+                    <video
+                        id="webcam"
+                        autoplay
+                        playsinline
+                        muted
+                        class="w-full h-full object-contain"
+                    ></video>
+
+                    <canvas
+                        id="webcamOverlay"
+                        class="absolute inset-0 w-full h-full pointer-events-none"
+                    ></canvas>
+
+                </div>
+            </div>
+
+            <canvas id="canvas" class="hidden"></canvas>
+
+            <div class="flex flex-wrap gap-3 mb-5">
+
+                <button
+                    id="startBtn"
+                    class="bg-blue-600 hover:bg-blue-700 px-5 py-2 rounded-lg"
+                >
+                    Start Camera
+                </button>
+
+                <button
+                    id="stopBtn"
+                    disabled
+                    class="bg-red-600 hover:bg-red-700 px-5 py-2 rounded-lg disabled:opacity-40"
+                >
+                    Stop Camera
+                </button>
+
+                <button
+                    id="saveResultBtn"
+                    disabled
+                    class="bg-emerald-600 hover:bg-emerald-700 px-5 py-2 rounded-lg disabled:opacity-40"
+                >
+                    Save Result
+                </button>
+
+            </div>
+
+            <p id="status" class="text-slate-400 mb-4">
+                Camera is stopped.
+            </p>
+
+            <div class="border-t border-slate-700 pt-5">
+
+                <h2 class="text-xl font-semibold mb-3">
+                    Analysis Results
+                </h2>
+
+                <div id="results" class="text-slate-300">
+                    Waiting for camera...
+                </div>
+
+            </div>
+
+        </div>
+
+        <section class="bg-slate-900 rounded-xl p-5 mt-6">
+
+            <div class="flex items-center gap-3">
+
+                <button
+                    id="downloadReportBtn"
+                    class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm"
+                >
+                    Download Report
+                </button>
+
+                <button
+                    id="clearHistoryBtn"
+                    class="text-red-400 hover:text-red-300 text-sm"
+                >
+                    Clear History
+                </button>
+
+            </div>
+
+            <div id="historyList" class="space-y-3">
+                <p class="text-slate-400">
+                    No analysis history available.
+                </p>
+            </div>
+
+            <div
+                id="historyDetails"
+                class="hidden mt-5 bg-slate-800 rounded-lg p-4"
+            ></div>
+
+        </section>
+
+        <!-- Privacy and Limitations Notice -->
+        <section class="bg-slate-900 border border-slate-700 rounded-xl p-5 mt-6 mb-6">
+            <div class="flex items-center gap-2 mb-3">
+                <span class="text-blue-400 text-xl">ⓘ</span>
+                <h2 class="text-lg font-semibold">Privacy &amp; Limitations</h2>
+            </div>
+
+            <ul class="text-sm text-slate-400 space-y-2">
+                <li>
+                    • Images and webcam frames are processed for emotion analysis
+                    and are not permanently stored by this application.
+                </li>
+                <li>
+                    • Emotion scores are estimates based on visible facial
+                    expressions, not a person's actual feelings.
+                </li>
+                <li>
+                    • Results may be inaccurate due to lighting, camera quality,
+                    facial position, or other conditions.
+                </li>
+                <li>
+                    • This system is not intended for psychological, medical,
+                    or diagnostic purposes.
+                </li>
+            </ul>
+        </section>
+
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
 
 </body>
 </html>

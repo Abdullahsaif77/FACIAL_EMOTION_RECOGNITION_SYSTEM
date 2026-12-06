@@ -15,7 +15,7 @@ log.setLevel(logging.ERROR)
 # --- CONFIGURATION (from original script) ---
 FRAME_SKIP = 10 
 DETECTOR_BACKEND = 'opencv' 
-CAMERA_INDEX = 1 # Use '1' for Mac's built-in, '0' for others
+CAMERA_INDEX = 0 # Use '1' for Mac's built-in, '0' for others
 
 # --- GLOBAL VARS ---
 # We use a global to initialize the camera only once
