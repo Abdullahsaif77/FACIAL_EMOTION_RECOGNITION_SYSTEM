@@ -135,6 +135,54 @@
 .panel-heading p { color: var(--text-secondary); font-size: 12.5px; margin: 0; }
 
 /* =========================================
+   LIVE DETECTION CTA (above the upload area)
+========================================= */
+.live-cta {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px; margin-bottom: 18px;
+    border-radius: 13px; text-decoration: none;
+    background: color-mix(in srgb, var(--c-cyan) 10%, var(--bg-primary));
+    border: 1px solid color-mix(in srgb, var(--c-cyan) 35%, var(--border-primary));
+    transition: transform .25s ease, border-color .25s ease, background .25s ease, box-shadow .25s ease;
+}
+.live-cta:hover {
+    transform: translateY(-2px);
+    border-color: var(--c-cyan);
+    background: color-mix(in srgb, var(--c-cyan) 16%, var(--bg-primary));
+    box-shadow: 0 10px 26px -14px color-mix(in srgb, var(--c-cyan) 70%, transparent);
+}
+.live-cta-ic {
+    flex-shrink: 0; width: 40px; height: 40px; border-radius: 11px;
+    display: grid; place-items: center; color: var(--c-cyan);
+    background: color-mix(in srgb, var(--c-cyan) 20%, transparent);
+}
+.live-cta-ic svg { width: 20px; height: 20px; }
+.live-cta-body { flex: 1; min-width: 0; }
+.live-cta-body h3 {
+    display: flex; align-items: center; gap: 8px;
+    margin: 0 0 2px; color: var(--text-primary);
+    font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 750;
+}
+.live-cta-body h3 .live-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--c-cyan); box-shadow: 0 0 8px var(--c-cyan);
+    animation: pulse 1.6s ease-in-out infinite;
+}
+.live-cta-body p { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.55; }
+.live-cta-go {
+    flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; font-weight: 800; color: var(--c-cyan);
+    transition: transform .25s ease;
+}
+.live-cta-go svg { width: 15px; height: 15px; }
+.live-cta:hover .live-cta-go { transform: translateX(3px); }
+
+@media (max-width: 520px) {
+    .live-cta { flex-wrap: wrap; }
+    .live-cta-go { width: 100%; justify-content: flex-end; padding-top: 4px; }
+}
+
+/* =========================================
    UPLOAD AREA
 ========================================= */
 .upload-area {
@@ -239,7 +287,8 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 9px;
     min-height: 46px; padding: 0 20px; border: none; border-radius: 11px;
     font-size: 13.5px; font-weight: 750; cursor: pointer;
-    transition: transform .25s ease, box-shadow .25s ease, background .25s ease, border-color .25s ease, opacity .25s;
+    text-decoration: none;
+    transition: transform .25s ease, box-shadow .25s ease, background .25s ease, border-color .25s ease, opacity .25s, color .25s;
 }
 .analysis-btn svg { width: 17px; height: 17px; transition: transform .3s ease; }
 
@@ -258,6 +307,11 @@
 
 .secondary-btn { background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-primary); }
 .secondary-btn:hover { border-color: var(--c-red); color: var(--c-red); transform: translateY(-3px); }
+
+/* history button (inside action row) */
+.history-btn { background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-primary); }
+.history-btn:hover { border-color: var(--c-cyan); color: var(--c-cyan); transform: translateY(-3px); }
+.history-btn:hover svg { transform: rotate(-20deg); }
 
 #downloadReportBtn { animation: popIn .5s cubic-bezier(.3,1.3,.5,1); }
 #downloadReportBtn:hover { border-color: var(--c-lime); color: var(--c-lime); }
@@ -426,6 +480,7 @@
         </li>
     </ol>
 
+
     <!-- ANALYSIS WORKSPACE -->
     <div class="analysis-layout">
 
@@ -441,6 +496,27 @@
                     <p>Select an image to begin your analysis.</p>
                 </div>
             </div>
+
+            <!-- Live Detection CTA (secondary, above upload area) -->
+            <a href="{{ url_for('live_detection') }}" class="live-cta">
+                <span class="live-cta-ic">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="6" width="18" height="13" rx="3"/>
+                        <circle cx="12" cy="12.5" r="3"/>
+                        <path d="m8 6 1.5-2h5L16 6"/>
+                    </svg>
+                </span>
+                <div class="live-cta-body">
+                    <h3><span class="live-dot"></span> Start Live Detection</h3>
+                    <p>Prefer a webcam? Detect emotions from a live video feed instead.</p>
+                </div>
+                <span class="live-cta-go">
+                    Go live
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12h14M13 6l6 6-6 6"/>
+                    </svg>
+                </span>
+            </a>
 
             <label for="imageInput" class="upload-area" id="uploadArea">
 
@@ -527,6 +603,20 @@
                     </svg>
                     Clear Image
                 </button>
+
+                <!-- View History button beside the action buttons -->
+                <a
+                    href="{{ url_for('history') }}"
+                    class="analysis-btn history-btn"
+                >
+                    <svg viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                        <path d="M3 3v5h5"/>
+                        <path d="M12 7v5l3 2"/>
+                    </svg>
+                    View History
+                </a>
 
             </div>
 

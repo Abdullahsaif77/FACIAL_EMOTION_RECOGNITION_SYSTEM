@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block title %}Live Detection | EmotionAI{% endblock %}
@@ -29,6 +28,53 @@
         max-width: 600px;
         margin: 0 auto;
         line-height: 1.7;
+    }
+
+    /* heading action buttons */
+    .heading-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 16px;
+    }
+
+    .heading-actions .image-link,
+    .heading-actions .history-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        min-height: 42px;
+        border-radius: 11px;
+        font-size: 13.5px;
+        font-weight: 750;
+        text-decoration: none;
+        color: var(--text-primary);
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-primary);
+        transition: transform .25s ease, border-color .25s ease, color .25s ease, background .25s ease;
+    }
+    .heading-actions .image-link svg,
+    .heading-actions .history-link svg { width: 16px; height: 16px; }
+
+    .heading-actions .image-link:hover {
+        transform: translateY(-3px);
+        border-color: var(--c-violet);
+        color: var(--c-violet);
+        background: var(--surface-hover, var(--bg-elevated));
+    }
+    .heading-actions .history-link:hover {
+        transform: translateY(-3px);
+        border-color: var(--c-cyan);
+        color: var(--c-cyan);
+        background: var(--surface-hover, var(--bg-elevated));
+    }
+    .heading-actions .history-link:hover svg {
+        transform: rotate(-20deg);
+    }
+    .heading-actions .history-link svg {
+        transition: transform .3s ease;
     }
 
     .live-layout {
@@ -215,6 +261,15 @@
         .camera-controls button {
             width: 100%;
         }
+
+        .heading-actions {
+            flex-direction: column;
+        }
+        .heading-actions .image-link,
+        .heading-actions .history-link {
+            width: 100%;
+            justify-content: center;
+        }
     }
 </style>
 {% endblock %}
@@ -228,6 +283,27 @@
             Use your webcam to detect faces and analyze facial emotion
             predictions in real time.
         </p>
+
+        <!-- Heading navigation buttons -->
+        <div class="heading-actions">
+            <a href="/image-analysis" class="image-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="3"/>
+                    <circle cx="12" cy="10" r="3"/>
+                    <path d="M6.5 19c.8-2.5 2.7-4 5.5-4s4.7 1.5 5.5 4"/>
+                </svg>
+                Go to Image Analysis
+            </a>
+
+            <a href="{{ url_for('history') }}" class="history-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M12 7v5l3 2"/>
+                </svg>
+                View History
+            </a>
+        </div>
     </section>
 
     <section class="live-layout">
