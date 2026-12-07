@@ -284,6 +284,20 @@ def create_app():
                 "success": False,
                 "message": "Unable to generate the PDF report."
             }), 500
+            
+        
+    @app.route("/image-analysis", methods=["GET"])
+    def image_analysis():
+        return render_template("image_analysis.html")
+
+    @app.route("/live-detection", methods=["GET"])
+    def live_detection():
+        return render_template("live_detection.html")
+
+    @app.route("/history", methods=["GET"])
+    def history():
+        return render_template("history.html")
+
 
     return app
 

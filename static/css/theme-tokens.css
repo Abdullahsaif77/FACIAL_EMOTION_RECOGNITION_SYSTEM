@@ -1,0 +1,62 @@
+/* =========================================================
+   EmotionAI theme tokens
+   Replace the matching variables in base.html with these.
+   If your toggle sets something other than data-theme on <html>
+   (e.g. a .dark class), change the dark selector to match.
+   ========================================================= */
+
+:root {
+  /* LIGHT */
+  --bg-primary: #F6F7FC;
+  --bg-secondary: #FFFFFF;
+  --bg-elevated: #ECEEF8;
+  --surface-hover: #F0F1FA;
+  --border-primary: #E1E4F2;
+
+  --text-primary: #0B0D1E;
+  --text-secondary: #4B526B;
+  --text-muted: #7A819B;
+
+  --color-primary: #6D3FF5;
+  --color-primary-hover: #5B2DE0;
+  --color-accent: #0891B2;
+
+  --c-violet: #7C4DFF;
+  --c-cyan: #0891B2;
+  --c-pink: #DB2777;
+  --c-lime: #65A30D;
+  --c-amber: #D97706;
+  --c-blue: #2563EB;
+  --c-red: #DC2626;
+
+  --grad: linear-gradient(120deg, #6D3FF5, #0891B2 55%, #DB2777);
+  --shadow-card: 0 18px 50px rgba(30, 20, 90, .10);
+}
+
+[data-theme="dark"] {
+  /* DARK: much darker base, bright accents */
+  --bg-primary: #04050B;
+  --bg-secondary: #0A0C18;
+  --bg-elevated: #11142B;
+  --surface-hover: #151938;
+  --border-primary: rgba(255, 255, 255, .07);
+
+  --text-primary: #F1F3FF;
+  --text-secondary: #A4ABC9;
+  --text-muted: #6C7394;
+
+  --color-primary: #8B5CF6;
+  --color-primary-hover: #A07BFF;
+  --color-accent: #22D3EE;
+
+  --c-violet: #8B5CF6;
+  --c-cyan: #22D3EE;
+  --c-pink: #F472B6;
+  --c-lime: #A3E635;
+  --c-amber: #FBBF24;
+  --c-blue: #60A5FA;
+  --c-red: #FB7185;
+
+  --grad: linear-gradient(120deg, #8B5CF6, #22D3EE 55%, #F472B6);
+  --shadow-card: 0 20px 60px rgba(0, 0, 0, .65);
+}

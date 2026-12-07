@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}EmotionAI{% endblock %}</title>
+
+    <meta name="description"
+          content="EmotionAI - AI-powered facial emotion recognition and analysis.">
+
+    <!-- Apply saved theme before page rendering -->
+    <script>
+        (() => {
+            try {
+                const savedTheme = localStorage.getItem("emotionai-theme");
+                document.documentElement.dataset.theme =
+                    savedTheme === "light" ? "light" : "dark";
+            } catch (error) {
+                document.documentElement.dataset.theme = "dark";
+            }
+        })();
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Global stylesheet -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    {% block head %}{% endblock %}
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <header class="site-header">
+        <nav class="navbar container">
+
+            <!-- Brand -->
+            <a href="/" class="brand">
+                <span class="brand-icon">
+                    <svg width="23" height="23"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <path d="M12 2.5c-4.8 0-8.5 3.8-8.5 8.5v2.5a2 2 0 0 0 2 2H7v-5H5"/>
+                        <path d="M12 2.5c4.8 0 8.5 3.8 8.5 8.5v2.5a2 2 0 0 1-2 2H17v-5h2"/>
+                        <path d="M8.5 13.5c1 1 2.2 1.5 3.5 1.5s2.5-.5 3.5-1.5"/>
+                        <path d="M9 10h.01M15 10h.01"/>
+                    </svg>
+                </span>
+
+                <span class="brand-name">Emotion<span>AI</span></span>
+            </a>
+
+            <!-- Navigation links -->
+            <div class="nav-links">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/#features" class="nav-link">Features</a>
+                <a href="/#how-it-works" class="nav-link">How It Works</a>
+                <a href="/#about" class="nav-link">About</a>
+            </div>
+
+            <!-- Actions -->
+            <div class="nav-actions">
+
+                <!-- Theme Toggle -->
+                <button
+                    type="button"
+                    id="themeToggle"
+                    class="theme-toggle"
+                    aria-label="Switch to light theme"
+                    title="Toggle theme">
+
+                    <svg id="sunIcon"
+                         class="theme-icon"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>
+                    </svg>
+
+                    <svg id="moonIcon"
+                         class="theme-icon"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>
+                    </svg>
+                </button>
+
+                <a href="/image-analysis" class="btn btn-primary nav-cta">
+                    Get Started
+                    <span aria-hidden="true">→</span>
+                </a>
+
+            </div>
+
+        </nav>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+        <div class="container footer-content">
+
+            <a href="/" class="brand">
+                <span class="brand-icon">
+                    <span class="footer-logo-mark">E</span>
+                </span>
+                <span class="brand-name">Emotion<span>AI</span></span>
+            </a>
+
+            <p>
+                AI-powered facial emotion recognition.
+            </p>
+
+            <span class="footer-copyright">
+                © 2026 EmotionAI. All rights reserved.
+            </span>
+
+        </div>
+    </footer>
+
+    <!-- Theme functionality -->
+    <script src="{{ url_for('static', filename='js/theme.js') }}" defer></script>
+
+    {% block scripts %}{% endblock %}
+
+</body>
+</html>

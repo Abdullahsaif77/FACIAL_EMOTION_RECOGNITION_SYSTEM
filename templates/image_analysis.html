@@ -1,0 +1,639 @@
+{% extends "base.html" %}
+
+{% block title %}Image Analysis | EmotionAI{% endblock %}
+
+{% block head %}
+<style>
+/* =========================================
+   PAGE SHELL
+========================================= */
+.analysis-page {
+    position: relative; isolation: isolate;
+    max-width: 1250px; margin: 0 auto;
+    padding: 48px 24px 90px;
+}
+
+.page-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.page-bg span { position: absolute; border-radius: 50%; filter: blur(120px); opacity: .16; }
+.page-bg .o1 { width: 460px; height: 460px; top: -140px; right: -100px; background: var(--c-violet); animation: drift 18s ease-in-out infinite alternate; }
+.page-bg .o2 { width: 400px; height: 400px; bottom: -160px; left: -120px; background: var(--c-cyan); animation: drift 22s ease-in-out infinite alternate-reverse; }
+.page-bg .o3 { width: 300px; height: 300px; top: 45%; left: 55%; background: var(--c-pink); opacity: .09; animation: drift 26s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translate(-60px, 50px) scale(1.15); } }
+@keyframes pulse { 50% { transform: scale(1.5); opacity: .55; } }
+
+.rise { opacity: 0; transform: translateY(18px); animation: rise .7s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: calc(var(--i, 0) * 110ms); }
+@keyframes rise { to { opacity: 1; transform: none; } }
+
+/* =========================================
+   HEADING  (centered)
+========================================= */
+.page-heading {
+    margin: 0 auto 30px;
+    max-width: 680px;
+    text-align: center;
+}
+
+.page-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 13px; margin-bottom: 14px; border-radius: 30px;
+    font-size: 12px; font-weight: 700; color: var(--c-violet);
+    background: color-mix(in srgb, var(--c-violet) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c-violet) 30%, transparent);
+}
+.page-eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: var(--c-violet); box-shadow: 0 0 8px var(--c-violet); animation: pulse 1.8s ease-in-out infinite; }
+
+.page-heading h1 {
+    color: var(--text-primary);
+    font-family: 'Manrope', sans-serif;
+    font-size: clamp(26px, 3.6vw, 36px);
+    font-weight: 800; letter-spacing: -.8px; line-height: 1.15;
+    margin: 0 0 10px;
+}
+.page-heading h1 em { font-style: normal; color: var(--color-primary); }
+.page-heading p { color: var(--text-secondary); font-size: 14.5px; line-height: 1.75; margin: 0; }
+
+/* =========================================
+   STEPPER  (centered)
+========================================= */
+.stepper {
+    position: relative; display: grid; grid-template-columns: repeat(3, 1fr);
+    max-width: 600px; margin: 0 auto 30px; padding: 0; list-style: none;
+}
+.stepper::before, .stepper::after {
+    content: ""; position: absolute; top: 19px; left: calc(100% / 6); height: 3px; border-radius: 3px;
+}
+.stepper::before { right: calc(100% / 6); background: var(--border-primary); }
+.stepper::after { width: 0; background: var(--c-lime); transition: width .8s cubic-bezier(.3,.7,.2,1); }
+.stepper[data-step="2"]::after { width: calc((100% - 100% / 3) / 2); }
+.stepper[data-step="3"]::after { width: calc(100% - 100% / 3); }
+
+.step {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; color: var(--text-muted);
+    transition: color .4s ease;
+}
+.step-dot {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--bg-secondary); border: 2px solid var(--border-primary);
+    font-size: 13px; font-weight: 800;
+    transition: background .4s, border-color .4s, color .4s, transform .4s cubic-bezier(.3,1.6,.5,1), box-shadow .4s;
+}
+.step-dot svg { width: 18px; height: 18px; display: none; }
+.step.is-active { color: var(--text-primary); }
+.step.is-active .step-dot {
+    background: var(--color-primary); border-color: var(--color-primary); color: #fff;
+    transform: scale(1.12); box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+.step.is-done { color: var(--text-secondary); }
+.step.is-done .step-dot { background: var(--c-lime); border-color: var(--c-lime); color: #0B0D1E; }
+.step.is-done .num { display: none; }
+.step.is-done .step-dot svg { display: block; }
+
+/* =========================================
+   LAYOUT + PANELS
+========================================= */
+.analysis-layout {
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+    gap: 24px; align-items: start;
+}
+.right-col { display: grid; gap: 24px; min-width: 0; }
+
+.analysis-panel {
+    --tone: var(--c-violet);
+    position: relative; overflow: hidden; min-width: 0;
+    padding: 26px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
+    border-radius: 20px;
+    transition: border-color .3s ease, box-shadow .3s ease;
+}
+.analysis-panel::before {
+    content: ""; position: absolute; left: 0; top: 0; height: 3px; width: 100%;
+    background: var(--tone); transform: scaleX(0); transform-origin: left;
+    animation: barIn 1s .4s cubic-bezier(.3,.7,.2,1) forwards;
+}
+@keyframes barIn { to { transform: scaleX(1); } }
+.analysis-panel::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--tone) 12%, transparent), transparent 55%);
+}
+.analysis-panel > * { position: relative; z-index: 1; }
+.analysis-panel:hover { border-color: color-mix(in srgb, var(--tone) 40%, var(--border-primary)); box-shadow: 0 20px 50px -28px var(--tone); }
+.panel-results { --tone: var(--c-cyan); }
+.panel-tips { --tone: var(--c-amber); }
+
+.panel-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.panel-ic {
+    flex-shrink: 0; width: 42px; height: 42px; border-radius: 13px;
+    display: grid; place-items: center; color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 16%, transparent);
+}
+.panel-ic svg { width: 21px; height: 21px; }
+.panel-heading h2 { color: var(--text-primary); font-family: 'Manrope', sans-serif; font-size: 17px; font-weight: 750; margin: 0 0 3px; }
+.panel-heading p { color: var(--text-secondary); font-size: 12.5px; margin: 0; }
+
+/* =========================================
+   UPLOAD AREA
+========================================= */
+.upload-area {
+    position: relative; overflow: hidden;
+    min-height: 260px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 30px 20px; text-align: center;
+    background: var(--bg-primary);
+    border: 2px dashed color-mix(in srgb, var(--c-violet) 45%, var(--border-primary));
+    border-radius: 16px; cursor: pointer;
+    transition: min-height .5s ease, border-color .25s ease, background .25s ease, transform .25s ease, box-shadow .25s ease;
+}
+.upload-area::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--c-violet) 22%, transparent), transparent 65%);
+}
+.upload-area:hover, .upload-area.drag-over {
+    border-color: var(--c-violet); background: var(--bg-elevated);
+}
+.upload-area:hover::before, .upload-area.drag-over::before { opacity: 1; }
+.upload-area.drag-over { transform: scale(1.015); box-shadow: 0 0 0 6px color-mix(in srgb, var(--c-violet) 20%, transparent); border-style: solid; }
+.upload-area.has-file { min-height: 150px; padding: 20px; }
+.upload-area.has-file .upload-chips { display: none; }
+
+.upload-icon {
+    position: relative; width: 62px; height: 62px;
+    display: grid; place-items: center; margin-bottom: 18px;
+    border-radius: 19px; color: var(--c-violet);
+    background: color-mix(in srgb, var(--c-violet) 16%, transparent);
+    animation: bob 3.6s ease-in-out infinite;
+    transition: transform .3s cubic-bezier(.3,1.6,.5,1);
+}
+.upload-icon::before, .upload-icon::after {
+    content: ""; position: absolute; inset: 0; border-radius: 19px;
+    border: 2px solid var(--c-violet); opacity: 0; animation: ripple 2.8s ease-out infinite;
+}
+.upload-icon::after { animation-delay: 1.4s; }
+.upload-area.has-file .upload-icon { width: 46px; height: 46px; margin-bottom: 12px; }
+.upload-area:hover .upload-icon, .upload-area.drag-over .upload-icon { transform: scale(1.12); }
+.upload-icon svg { width: 28px; height: 28px; }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+@keyframes ripple { 0% { opacity: .5; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }
+
+.upload-area h3 { position: relative; color: var(--text-primary); font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 750; margin: 0 0 8px; }
+.upload-area p { position: relative; color: var(--text-secondary); font-size: 13px; line-height: 1.7; margin: 0; }
+.upload-area .browse-text { color: var(--c-violet); font-weight: 750; border-bottom: 1.5px solid currentColor; }
+
+.upload-chips { position: relative; display: flex; gap: 8px; margin-top: 18px; }
+.upload-chips span {
+    padding: 4px 11px; border-radius: 20px; font-size: 11px; font-weight: 700;
+    background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c);
+}
+
+.upload-deco { position: absolute; width: 38px; height: 38px; opacity: .55; pointer-events: none; animation: floaty 7s ease-in-out infinite; }
+.upload-deco .face { width: 100%; height: 100%; }
+.upload-deco.d1 { left: 7%; top: 14%; color: var(--c-amber); }
+.upload-deco.d2 { right: 8%; top: 20%; color: var(--c-violet); animation-delay: -2.5s; }
+.upload-deco.d3 { right: 14%; bottom: 12%; color: var(--c-blue); animation-delay: -4.5s; width: 32px; height: 32px; }
+.upload-deco.d4 { left: 13%; bottom: 14%; color: var(--c-red); animation-delay: -1s; width: 32px; height: 32px; }
+.upload-area.has-file .upload-deco { display: none; }
+@keyframes floaty { 50% { transform: translateY(-10px) rotate(6deg); } }
+
+#imageInput { display: none; }
+
+/* =========================================
+   IMAGE PREVIEW
+========================================= */
+.image-preview-container { display: none; margin-top: 22px; }
+.preview-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.preview-header h3 { display: flex; align-items: center; gap: 8px; color: var(--text-primary); font-size: 13px; font-weight: 750; margin: 0; }
+.preview-header h3 i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-lime); box-shadow: 0 0 8px var(--c-lime); animation: pulse 1.8s infinite; }
+
+.preview-frame {
+    position: relative; overflow: hidden;
+    display: flex; justify-content: center; align-items: center;
+    min-height: 220px; max-height: 430px; padding: 10px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-primary); border-radius: 14px;
+    animation: popIn .5s cubic-bezier(.3,1.3,.5,1);
+}
+@keyframes popIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+#imagePreview { display: block; max-width: 100%; max-height: 400px; object-fit: contain; border-radius: 8px; }
+#imageOverlay { position: absolute; inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px); pointer-events: none; }
+
+/* scanning effect while the analysis runs */
+.preview-frame::before, .preview-frame::after { content: ""; position: absolute; left: 0; right: 0; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.preview-frame::before { top: 0; height: 100%; background: color-mix(in srgb, var(--c-cyan) 10%, transparent); }
+.preview-frame::after {
+    top: 0; height: 3px; background: var(--c-cyan); box-shadow: 0 0 18px 2px var(--c-cyan);
+}
+.preview-frame.is-scanning::before { opacity: 1; }
+.preview-frame.is-scanning::after { opacity: 1; animation: scanY 1.8s ease-in-out infinite alternate; }
+@keyframes scanY { from { top: 0; } to { top: calc(100% - 3px); } }
+
+/* =========================================
+   BUTTONS
+========================================= */
+.analysis-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+
+.analysis-btn {
+    position: relative; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    min-height: 46px; padding: 0 20px; border: none; border-radius: 11px;
+    font-size: 13.5px; font-weight: 750; cursor: pointer;
+    transition: transform .25s ease, box-shadow .25s ease, background .25s ease, border-color .25s ease, opacity .25s;
+}
+.analysis-btn svg { width: 17px; height: 17px; transition: transform .3s ease; }
+
+.analyze-btn { flex: 1; background: var(--color-primary); color: #fff; }
+.analyze-btn::after {
+    content: ""; position: absolute; top: 0; left: -80%; width: 50%; height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent);
+    transform: skewX(-20deg); transition: left .6s ease;
+}
+.analyze-btn:not(:disabled) { animation: ready 2.4s ease-in-out infinite; }
+@keyframes ready { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 45%, transparent); } 50% { box-shadow: 0 0 0 8px transparent; } }
+.analyze-btn:not(:disabled):hover { background: var(--color-primary-hover); transform: translateY(-3px); }
+.analyze-btn:not(:disabled):hover::after { left: 130%; }
+.analyze-btn:not(:disabled):hover svg { transform: scale(1.18) rotate(-8deg); }
+.analyze-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.secondary-btn { background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-primary); }
+.secondary-btn:hover { border-color: var(--c-red); color: var(--c-red); transform: translateY(-3px); }
+
+#downloadReportBtn { animation: popIn .5s cubic-bezier(.3,1.3,.5,1); }
+#downloadReportBtn:hover { border-color: var(--c-lime); color: var(--c-lime); }
+
+/* =========================================
+   STATUS
+========================================= */
+.image-status {
+    display: none; margin-top: 17px; padding: 12px 14px 12px 16px;
+    border-radius: 11px; background: var(--bg-primary);
+    border-left: 3px solid var(--c-cyan);
+    color: var(--text-secondary); font-size: 12.5px; line-height: 1.6;
+    animation: rise .4s ease both;
+}
+
+/* =========================================
+   RESULTS
+========================================= */
+.results-placeholder {
+    min-height: 330px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 30px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-primary); border-radius: 15px;
+}
+.ph-bars { display: flex; align-items: flex-end; gap: 9px; height: 74px; margin-bottom: 22px; }
+.ph-bars b {
+    width: 14px; border-radius: 6px; background: var(--c);
+    height: var(--h); transform-origin: bottom;
+    animation: bars 2.8s ease-in-out infinite; animation-delay: var(--d);
+}
+@keyframes bars { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+
+.results-placeholder h3 { color: var(--text-primary); font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 750; margin: 0 0 8px; }
+.results-placeholder p { max-width: 270px; color: var(--text-secondary); font-size: 12.5px; line-height: 1.7; margin: 0; }
+
+.wait-dots { display: inline-flex; gap: 4px; margin-left: 4px; vertical-align: middle; }
+.wait-dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--c-cyan); animation: dots 1.2s infinite; }
+.wait-dots i:nth-child(2) { animation-delay: .2s; } .wait-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes dots { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+#imageResults { margin-top: 18px; }
+#imageResults > * { animation: rise .55s cubic-bezier(.2,.7,.2,1) both; }
+#imageResults > *:nth-child(2) { animation-delay: .08s; }
+#imageResults > *:nth-child(3) { animation-delay: .16s; }
+#imageResults > *:nth-child(4) { animation-delay: .24s; }
+#imageResults > *:nth-child(n+5) { animation-delay: .32s; }
+
+/* =========================================
+   TIPS
+========================================= */
+.tips-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.tip {
+    display: flex; align-items: flex-start; gap: 13px; padding: 11px 12px;
+    border-radius: 12px; transition: background .25s ease, transform .25s ease;
+}
+.tip:hover { background: color-mix(in srgb, var(--tc) 10%, transparent); transform: translateX(4px); }
+.tip-ic {
+    flex-shrink: 0; width: 36px; height: 36px; border-radius: 11px;
+    display: grid; place-items: center; color: var(--tc);
+    background: color-mix(in srgb, var(--tc) 16%, transparent);
+    transition: transform .4s cubic-bezier(.3,1.6,.5,1);
+}
+.tip:hover .tip-ic { transform: rotate(-10deg) scale(1.12); }
+.tip-ic svg { width: 18px; height: 18px; }
+.tip h4 { margin: 0 0 2px; color: var(--text-primary); font-size: 13px; font-weight: 750; }
+.tip p { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+
+/* =========================================
+   LEGEND  (centered)
+========================================= */
+.legend { margin-top: 34px; }
+.legend-title {
+    color: var(--text-secondary); font-size: 13px; font-weight: 700;
+    margin: 0 0 14px; text-align: center;
+}
+.legend-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.legend-item {
+    --tone: var(--c-amber);
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    background: var(--bg-secondary); border: 1px solid var(--border-primary); border-radius: 15px;
+    transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+}
+.legend-item:hover { transform: translateY(-5px); border-color: color-mix(in srgb, var(--tone) 55%, transparent); box-shadow: 0 14px 30px -16px var(--tone); }
+.legend-face {
+    flex-shrink: 0; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
+    color: var(--tone); background: color-mix(in srgb, var(--tone) 16%, transparent);
+}
+.legend-face .face { width: 32px; height: 32px; }
+.legend-item span { color: var(--text-primary); font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 750; }
+.t-happy { --tone: var(--c-amber); } .t-sad { --tone: var(--c-blue); } .t-angry { --tone: var(--c-red); }
+.t-fear { --tone: var(--c-violet); } .t-neutral { --tone: #94A3B8; }
+.legend-note {
+    margin: 16px 0 0; color: var(--text-muted); font-size: 12px;
+    display: flex; gap: 8px; align-items: center; justify-content: center;
+}
+
+/* animated faces */
+.face { overflow: visible; }
+.f-eyes { transform-origin: 32px 28px; animation: blink 5.5s infinite; }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.f-mouth { transform-origin: 32px 40px; transition: transform .3s ease; }
+.f-tear { animation: tear 2.8s ease-in infinite; }
+@keyframes tear { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
+.legend-item:hover .f-mouth { transform: scale(1.12, 1.3); }
+.legend-item:hover .face-happy { animation: hop .7s ease infinite; }
+.legend-item:hover .face-angry { animation: shake .45s linear infinite; }
+.legend-item:hover .face-fear { animation: tremble .14s linear infinite; }
+@keyframes hop { 40% { transform: translateY(-6px); } }
+@keyframes shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+@keyframes tremble { 50% { transform: translate(1px, -1px); } }
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+@media (max-width: 960px) { .legend-row { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 850px) {
+    .analysis-layout { grid-template-columns: 1fr; }
+    .analysis-page { padding-top: 36px; }
+}
+@media (max-width: 520px) {
+    .analysis-page { padding-left: 16px; padding-right: 16px; }
+    .analysis-panel { padding: 18px; }
+    .analysis-actions { flex-direction: column; }
+    .analysis-btn { width: 100%; }
+    .legend-row { grid-template-columns: repeat(2, 1fr); }
+    .upload-deco { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .rise, #imageResults > * { opacity: 1 !important; transform: none !important; }
+    .analysis-panel::before { transform: scaleX(1); }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="analysis-page">
+
+    <div class="page-bg" aria-hidden="true"><span class="o1"></span><span class="o2"></span><span class="o3"></span></div>
+
+    <!-- PAGE HEADING -->
+    <header class="page-heading rise" style="--i:0">
+        <span class="page-eyebrow"><i></i> Emotion recognition workspace</span>
+        <h1>Image <em>emotion</em> analysis</h1>
+        <p>
+            Upload a photo with one or more faces and see the emotion scores
+            the model detects for each of them.
+        </p>
+    </header>
+
+    <!-- PROGRESS -->
+    <ol class="stepper rise" id="stepper" data-step="1" style="--i:1">
+        <li class="step is-active">
+            <span class="step-dot"><span class="num">1</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+            Upload
+        </li>
+        <li class="step">
+            <span class="step-dot"><span class="num">2</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+            Analyze
+        </li>
+        <li class="step">
+            <span class="step-dot"><span class="num">3</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+            Results
+        </li>
+    </ol>
+
+    <!-- ANALYSIS WORKSPACE -->
+    <div class="analysis-layout">
+
+        <!-- LEFT: IMAGE UPLOAD -->
+        <section class="analysis-panel panel-upload rise" style="--i:2">
+
+            <div class="panel-heading">
+                <span class="panel-ic">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9.5" r="1.6"/><path d="m21 16-5-5-9 9"/></svg>
+                </span>
+                <div>
+                    <h2>Upload image</h2>
+                    <p>Select an image to begin your analysis.</p>
+                </div>
+            </div>
+
+            <label for="imageInput" class="upload-area" id="uploadArea">
+
+                <span class="upload-deco d1"><svg class="face face-happy" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="currentColor" fill-opacity=".16"/><g class="f-eyes"><circle cx="23" cy="27" r="2.6" fill="currentColor" stroke="none"/><circle cx="41" cy="27" r="2.6" fill="currentColor" stroke="none"/></g><circle cx="16" cy="37" r="3.4" fill="var(--c-pink)" fill-opacity=".55" stroke="none"/><circle cx="48" cy="37" r="3.4" fill="var(--c-pink)" fill-opacity=".55" stroke="none"/><path class="f-mouth" d="M20 37c3 9 21 9 24 0"/></svg></span>
+                <span class="upload-deco d2"><svg class="face face-fear" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="currentColor" fill-opacity=".16"/><path d="M15 17c3-3 8-3 11 0M38 17c3-3 8-3 11 0"/><g class="f-eyes"><circle cx="23" cy="28" r="4.6" stroke-width="2.4"/><circle cx="41" cy="28" r="4.6" stroke-width="2.4"/><circle cx="23" cy="28" r="1.7" fill="currentColor" stroke="none"/><circle cx="41" cy="28" r="1.7" fill="currentColor" stroke="none"/></g><ellipse class="f-mouth" cx="32" cy="46" rx="5" ry="6" fill="currentColor" fill-opacity=".22"/></svg></span>
+                <span class="upload-deco d3"><svg class="face face-sad" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="currentColor" fill-opacity=".16"/><path d="M16 22l10-4M48 22l-10-4"/><g class="f-eyes"><circle cx="23" cy="29" r="2.6" fill="currentColor" stroke="none"/><circle cx="41" cy="29" r="2.6" fill="currentColor" stroke="none"/></g><ellipse class="f-tear" cx="22" cy="35" rx="2" ry="3" fill="var(--c-blue)" stroke="none"/><path class="f-mouth" d="M22 46c3-6 17-6 20 0"/></svg></span>
+                <span class="upload-deco d4"><svg class="face face-angry" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="currentColor" fill-opacity=".16"/><path d="M15 20l12 6M49 20l-12 6"/><g class="f-eyes"><circle cx="24" cy="32" r="2.4" fill="currentColor" stroke="none"/><circle cx="40" cy="32" r="2.4" fill="currentColor" stroke="none"/></g><path class="f-mouth" d="M23 47c3-4 15-4 18 0"/></svg></span>
+
+                <div class="upload-icon">
+                    <svg viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 16V4"/>
+                        <path d="m7 9 5-5 5 5"/>
+                        <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+                    </svg>
+                </div>
+
+                <h3>Drop your image here</h3>
+
+                <p>
+                    Drag and drop your image or
+                    <span class="browse-text">browse files</span>
+                </p>
+
+                <div class="upload-chips">
+                    <span style="--c: var(--c-violet)">JPG</span>
+                    <span style="--c: var(--c-cyan)">JPEG</span>
+                    <span style="--c: var(--c-pink)">PNG</span>
+                </div>
+
+            </label>
+
+            <input
+                type="file"
+                id="imageInput"
+                accept="image/jpeg,image/png,image/jpg"
+            >
+
+            <!-- IMAGE PREVIEW -->
+            <div class="image-preview-container" id="imagePreviewContainer">
+
+                <div class="preview-header">
+                    <h3><i></i> Image preview</h3>
+                </div>
+
+                <div class="preview-frame">
+                    <img
+                        id="imagePreview"
+                        src=""
+                        alt="Selected image preview"
+                    >
+
+                    <canvas id="imageOverlay"></canvas>
+                </div>
+
+            </div>
+
+            <!-- ACTION BUTTONS -->
+            <div class="analysis-actions">
+
+                <button
+                    type="button"
+                    id="analyzeImageBtn"
+                    class="analysis-btn analyze-btn"
+                    disabled
+                >
+                    <svg viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="11" cy="11" r="7"/>
+                        <path d="m20 20-4-4"/>
+                    </svg>
+
+                    Analyze Image
+                </button>
+
+                <button
+                    type="button"
+                    id="clearImageBtn"
+                    class="analysis-btn secondary-btn"
+                >
+                    <svg viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>
+                    </svg>
+                    Clear Image
+                </button>
+
+            </div>
+
+            <div class="image-status" id="imageStatus"></div>
+
+        </section>
+
+        <!-- RIGHT COLUMN -->
+        <div class="right-col">
+
+            <!-- RESULTS -->
+            <section class="analysis-panel panel-results rise" style="--i:3">
+
+                <div class="panel-heading">
+                    <span class="panel-ic">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><rect x="7" y="12" width="3" height="4" rx="1"/><rect x="12" y="8" width="3" height="8" rx="1"/><rect x="17" y="5" width="3" height="11" rx="1"/></svg>
+                    </span>
+                    <div>
+                        <h2>Analysis results</h2>
+                        <p>Your detected emotions will appear here.</p>
+                    </div>
+                </div>
+
+                <div class="results-placeholder" id="imageResultsPlaceholder">
+
+                    <div class="ph-bars" aria-hidden="true">
+                        <b style="--c: var(--c-amber);  --h: 100%; --d: 0s"></b>
+                        <b style="--c: var(--c-blue);   --h: 62%;  --d: .25s"></b>
+                        <b style="--c: var(--c-red);    --h: 82%;  --d: .5s"></b>
+                        <b style="--c: var(--c-violet); --h: 48%;  --d: .75s"></b>
+                        <b style="--c: #94A3B8;         --h: 70%;  --d: 1s"></b>
+                    </div>
+
+                    <h3>Waiting for analysis<span class="wait-dots"><i></i><i></i><i></i></span></h3>
+
+                    <p>
+                        Upload an image and click Analyze Image to
+                        view the emotion recognition results.
+                    </p>
+
+                </div>
+
+                <div id="imageResults"></div>
+
+                <button
+                    type="button"
+                    id="downloadReportBtn"
+                    class="analysis-btn secondary-btn"
+                    style="display:none; width:100%; margin-top:18px;"
+                >
+                    Download PDF Report
+                </button>
+
+            </section>
+
+            <!-- TIPS -->
+            <aside class="analysis-panel panel-tips rise" style="--i:4">
+
+                <div class="panel-heading">
+                    <span class="panel-ic">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></svg>
+                    </span>
+                    <div>
+                        <h2>Tips for better results</h2>
+                        <p>Small things that help the model.</p>
+                    </div>
+                </div>
+
+                <ul class="tips-list">
+                    <li class="tip" style="--tc: var(--c-amber)">
+                        <span class="tip-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+                        <div><h4>Use even lighting</h4><p>Strong shadows across the face can hide expressions.</p></div>
+                    </li>
+                    <li class="tip" style="--tc: var(--c-cyan)">
+                        <span class="tip-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c1-4 3.8-6 7.5-6s6.5 2 7.5 6"/></svg></span>
+                        <div><h4>Face the camera</h4><p>Front-facing, clearly visible faces are easiest to read.</p></div>
+                    </li>
+                    <li class="tip" style="--tc: var(--c-pink)">
+                        <span class="tip-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 14h4M7 10h10"/></svg></span>
+                        <div><h4>Keep the face uncovered</h4><p>Sunglasses, masks, or hands over the face can lower accuracy.</p></div>
+                    </li>
+                    <li class="tip" style="--tc: var(--c-lime)">
+                        <span class="tip-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg></span>
+                        <div><h4>Choose a sharp photo</h4><p>A clear, in-focus image works better than a blurry one.</p></div>
+                    </li>
+                </ul>
+
+            </aside>
+
+        </div>
+
+    </div>
+
+    <!-- LEGEND -->
+    <section class="legend rise" style="--i:5">
+        <p class="legend-title">The model scores these five expressions for every face</p>
+        <div class="legend-row">
+            <div class="legend-item t-happy"><span class="legend-face"><svg class="face face-happy" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="currentColor" fill-opacity=".16"/><g class="f-eyes"><circle cx="23" cy="27" r="2.6" fill="currentColor" stroke="none"/><circle cx="41" cy="27" r="2.6" fill="currentColor" stroke="none"/></g><circle cx="16" cy="37" r="3.4" fill="var(--c-pink)" fill-opacity=".55" stroke="none"/><circle cx="48" cy="37" r="3.4" fill="var(--c-pink)" fill-opacity=".55" stroke="none"/><path class="f-mouth" d="M20 37c3 9 21 9 24 0"/></svg></span><span>Happy</span></div>
+            <div class="legend-item t-sad"><span class="legend-face"><svg class="face face-sad" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="currentColor" fill-opacity=".16"/><path d="M16 22l10-4M48 22l-10-4"/><g class="f-eyes"><circle cx="23" cy="29" r="2.6" fill="currentColor" stroke="none"/><circle cx="41" cy="29" r="2.6" fill="currentColor" stroke="none"/></g><ellipse class="f-tear" cx="22" cy="35" rx="2" ry="3" fill="var(--c-blue)" stroke="none"/><path class="f-mouth" d="M22 46c3-6 17-6 20 0"/></svg></span><span>Sad</span></div>
+            <div class="legend-item t-angry"><span class="legend-face"><svg class="face face-angry" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="currentColor" fill-opacity=".16"/><path d="M15 20l12 6M49 20l-12 6"/><g class="f-eyes"><circle cx="24" cy="32" r="2.4" fill="currentColor" stroke="none"/><circle cx="40" cy="32" r="2.4" fill="currentColor" stroke="none"/></g><path class="f-mouth" d="M23 47c3-4 15-4 18 0"/></svg></span><span>Angry</span></div>
+            <div class="legend-item t-fear"><span class="legend-face"><svg class="face face-fear" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="currentColor" fill-opacity=".16"/><path d="M15 17c3-3 8-3 11 0M38 17c3-3 8-3 11 0"/><g class="f-eyes"><circle cx="23" cy="28" r="4.6" stroke-width="2.4"/><circle cx="41" cy="28" r="4.6" stroke-width="2.4"/><circle cx="23" cy="28" r="1.7" fill="currentColor" stroke="none"/><circle cx="41" cy="28" r="1.7" fill="currentColor" stroke="none"/></g><ellipse class="f-mouth" cx="32" cy="46" rx="5" ry="6" fill="currentColor" fill-opacity=".22"/></svg></span><span>Fear</span></div>
+            <div class="legend-item t-neutral"><span class="legend-face"><svg class="face face-neutral" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="currentColor" fill-opacity=".16"/><g class="f-eyes"><circle cx="23" cy="28" r="2.6" fill="currentColor" stroke="none"/><circle cx="41" cy="28" r="2.6" fill="currentColor" stroke="none"/></g><path class="f-mouth" d="M24 43h16"/></svg></span><span>Neutral</span></div>
+        </div>
+        <p class="legend-note"><span>ⓘ</span> AI-generated estimates, not psychological diagnoses.</p>
+    </section>
+
+</main>
+
+<script src="{{ url_for('static', filename='js/image_analysis.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,364 @@
+:root,
+[data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg-primary: #0B1120;
+    --bg-secondary: #111C30;
+    --bg-elevated: #17243A;
+
+    --color-primary: #2563EB;
+    --color-primary-hover: #1D4ED8;
+    --color-accent: #38BDF8;
+    --color-blue-light: #60A5FA;
+
+    --text-primary: #F8FAFC;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
+
+    --border-primary: #1E293B;
+
+    --surface-hover: #1B2B43;
+
+    --header-bg: rgba(11, 17, 32, 0.85);
+
+    --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.15);
+
+    --emotion-happy: #22C55E;
+    --emotion-sad: #3B82F6;
+    --emotion-angry: #EF4444;
+    --emotion-fear: #A78BFA;
+    --emotion-neutral: #94A3B8;
+}
+
+/* LIGHT THEME - CLINICAL INTELLIGENCE */
+[data-theme="light"] {
+    color-scheme: light;
+
+    --bg-primary: #FFFFFF;
+    --bg-secondary: #F1F5F9;
+    --bg-elevated: #EFF6FF;
+
+    --color-primary: #4169E1;
+    --color-primary-hover: #3457C5;
+    --color-accent: #60A5FA;
+    --color-blue-light: #93C5FD;
+
+    --text-primary: #1E293B;
+    --text-secondary: #64748B;
+    --text-muted: #94A3B8;
+
+    --border-primary: #E2E8F0;
+
+    --surface-hover: #EAF2FF;
+
+    --header-bg: rgba(255, 255, 255, 0.88);
+
+    --shadow-card: 0 10px 30px rgba(15, 23, 42, 0.05);
+
+    --emotion-happy: #16A34A;
+    --emotion-sad: #2563EB;
+    --emotion-angry: #DC2626;
+    --emotion-fear: #8B5CF6;
+    --emotion-neutral: #64748B;
+}
+
+/* =========================================
+   RESET & GLOBAL STYLES
+========================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 90px;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+
+    background: var(--bg-primary);
+    color: var(--text-primary);
+
+    font-family: "Inter", sans-serif;
+
+    transition:
+        background-color 250ms ease,
+        color 250ms ease;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: "Manrope", sans-serif;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button {
+    font-family: inherit;
+}
+
+.container {
+    width: min(1200px, calc(100% - 48px));
+    margin-inline: auto;
+}
+
+/* =========================================
+   NAVBAR
+========================================= */
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+
+    background: var(--header-bg);
+    backdrop-filter: blur(16px);
+
+    border-bottom: 1px solid var(--border-primary);
+}
+
+.navbar {
+    min-height: 76px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 30px;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.brand-icon {
+    width: 40px;
+    height: 40px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: var(--color-primary);
+    color: white;
+
+    border-radius: 11px;
+}
+
+.brand-name {
+    font-family: "Manrope", sans-serif;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.8px;
+}
+
+.brand-name span {
+    color: var(--color-accent);
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+}
+
+.nav-link {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+
+    transition: color 200ms ease;
+}
+
+.nav-link:hover {
+    color: var(--color-accent);
+}
+
+.nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+/* =========================================
+   THEME TOGGLE
+========================================= */
+
+.theme-toggle {
+    width: 42px;
+    height: 42px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+
+    border: 1px solid var(--border-primary);
+    border-radius: 12px;
+
+    cursor: pointer;
+
+    transition: all 200ms ease;
+}
+
+.theme-toggle:hover {
+    background: var(--surface-hover);
+    border-color: var(--color-accent);
+}
+
+.theme-icon {
+    width: 19px;
+    height: 19px;
+}
+
+/* Dark theme shows sun: click to switch to light */
+[data-theme="dark"] #sunIcon {
+    display: block;
+}
+
+[data-theme="dark"] #moonIcon {
+    display: none;
+}
+
+/* Light theme shows moon: click to switch to dark */
+[data-theme="light"] #sunIcon {
+    display: none;
+}
+
+[data-theme="light"] #moonIcon {
+    display: block;
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.btn {
+    min-height: 44px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    padding: 0 20px;
+
+    border-radius: 10px;
+    border: 1px solid transparent;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: all 200ms ease;
+}
+
+.btn-primary {
+    background: var(--color-primary);
+    color: #FFFFFF;
+}
+
+.btn-primary:hover {
+    background: var(--color-primary-hover);
+    transform: translateY(-1px);
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.site-footer {
+    margin-top: 100px;
+    border-top: 1px solid var(--border-primary);
+    background: var(--bg-secondary);
+}
+
+.footer-content {
+    min-height: 110px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.footer-content p,
+.footer-copyright {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.footer-logo-mark {
+    font-family: "Manrope", sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+}
+
+/* =========================================
+   RESPONSIVE NAVBAR
+========================================= */
+
+@media (max-width: 768px) {
+    .container {
+        width: min(100% - 32px, 1200px);
+    }
+
+    .navbar {
+        min-height: 68px;
+        gap: 12px;
+    }
+
+    .nav-links {
+        display: none;
+    }
+
+    .brand-name {
+        font-size: 19px;
+    }
+
+    .nav-actions {
+        gap: 9px;
+    }
+
+    .nav-cta {
+        min-height: 40px;
+        padding-inline: 13px;
+        font-size: 12px;
+    }
+
+    .footer-content {
+        padding-block: 25px;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}
